@@ -1,0 +1,174 @@
+Irania Matos 
+Groups: Nancy Reyes Soto,  Keyla Pereira, Kerra Sinanan, Heidy Collado.
+
+library(ggplot2)
+library(tidyverse)
+library(haven)
+setwd("/Users/irania/Downloads")
+load("ACS_2021_couples.RData")
+names(acs2021_couples)
+summary(acs2021_couples)
+summary(acs2021_couples$RELATE)
+
+acs2021_couples$age_diff <- acs2021_couples$AGE - acs2021_couples$h_age
+summary(acs2021_couples$age_diff[(acs2021_couples$SEX == "Female")&(acs2021_couples$h_sex == "Male")])
+summary(acs2021_couples$age_diff[(acs2021_couples$SEX == "Male")&(acs2021_couples$h_sex == "Female")])
+summary(acs2021_couples$age_diff[(acs2021_couples$SEX == "Male")&(acs2021_couples$h_sex == "Male")])
+summary(acs2021_couples$age_diff[(acs2021_couples$SEX == "Female")&(acs2021_couples$h_sex == "Female")])
+summary(acs2021_couples$AGE[(acs2021_couples$SEX == "Female")&(acs2021_couples$h_sex == "Male")])
+summary(acs2021_couples$h_age[(acs2021_couples$SEX == "Female")&(acs2021_couples$h_sex == "Male")])
+acs2021_couples$educ_numeric <- fct_recode(acs2021_couples$EDUC,
+"0" = "N/A or no schooling",
+"2" = "Nursery school to grade 4",
+"6.5" = "Grade 5, 6, 7, or 8",
+"9" = "Grade 9",
+"10" = "Grade 10",
+"11" = "Grade 11",
+"12" = "Grade 12",
+"13" = "1 year of college",
+"14" = "2 years of college",
+"15" = "3 years of college",
+"16" = "4 years of college",
+"17" = "5+ years of college")
+
+acs2021_couples$educ_numeric <- as.numeric(levels(acs2021_couples$educ_numeric))[acs2021_couples$educ_numeric]
+acs2021_couples$h_educ_numeric <- fct_recode(acs2021_couples$h_educ,
+"0" = "N/A or no schooling",
+"2" = "Nursery school to grade 4",
+"6.5" = "Grade 5, 6, 7, or 8",
+"9" = "Grade 9",
+"10" = "Grade 10",
+"11" = "Grade 11",
+"12" = "Grade 12",
+"13" = "1 year of college",
+"14" = "2 years of college",
+"15" = "3 years of college",
+"16" = "4 years of college",
+"17" = "5+ years of college")
+acs2021_couples$h_educ_numeric <- as.numeric(levels(acs2021_couples$h_educ_numeric))[acs2021_couples$h_educ_numeric]
+acs2021_couples$educ_diff <- acs2021_couples$educ_numeric - acs2021_couples$h_educ_numeric
+acs_subgroup <- acs2021_couples %>% filter((AGE >= 25) & (AGE <= 55) &
+(LABFORCE == 2)
+& (WKSWORK2 > 4)
+& (UHRSWORK >= 35) )
+library(AER)
+m1 <- lm(age_diff ~ educ_diff,
+data = acs2021_couples)
+m2 <- lm(age_diff ~ educ_diff + I(educ_diff^2) + I(educ_diff^3),
+data = acs2021_couples)
+coeftest(m1, vcov = vcovHC)
+waldtest(m1, m2, vcov = vcovHC)
+library(modelsummary)
+models <- list(
+"M 1" = lm(age_diff ~ educ_diff, data = acs2021_couples),
+"M 2" = lm(age_diff ~ educ_diff + I(educ_diff^2) + I(educ_diff^3), data = acs2021_couples) )
+modelsummary(models, stars = TRUE)
+----------------------------
+
+acs2021_couples$age_diff <- acs2021_couples$AGE - acs2021_couples$h_age
+acs2021_couples$educ_numeric <- fct_recode(acs2021_couples$EDUC,
+"0"="N/A or no schooling",
+"2"="Nursery school to grade 4",
+"6.5"="Grade 5, 6, 7, or 8",
+"9"="Grade 9",
+"10"="Grade 10",
+"11"="Grade 11",
+"12"="Grade 12",
+"13"="1 year of college",
+"14"="2 years of college",
+"15"="3 years of college",
+"16"="4 years of college",
+"17"="5+ years of college")
+acs2021_couples$educ_numeric <- as.numeric(as.character(acs2021_couples$educ_numeric))
+acs2021_couples$h_educ_numeric <- fct_recode(acs2021_couples$h_educ,
+"0"="N/A or no schooling",
+"2"="Nursery school to grade 4",
+"6.5"="Grade 5, 6, 7, or 8",
+"9"="Grade 9",
+"10"="Grade 10",
+"11"="Grade 11",
+"12"="Grade 12",
+"13"="1 year of college",
+"14"="2 years of college",
+"15"="3 years of college",
+"16"="4 years of college",
+"17"="5+ years of college")
+
+acs2021_couples$h_educ_numeric <- as.numeric(as.character(acs2021_couples$h_educ_numeric))
+acs2021_couples$educ_diff <- acs2021_couples$educ_numeric - acs2021_couples$h_educ_numeric
+acs_subgroup <- acs2021_couples %>%
+filter(AGE >= 25, AGE <= 55, LABFORCE == 2, WKSWORK2 > 4, UHRSWORK >= 35)
+m1 <- lm(age_diff ~ educ_diff, data = acs_subgroup)
+m2 <- lm(age_diff ~ educ_diff + I(educ_diff^2) + I(educ_diff^3), data = acs_subgroup)
+coeftest(m1, vcov = vcovHC)
+waldtest(m1, m2, vcov = vcovHC)
+models <- list("Model 1" = m1, "Model 2" = m2)
+modelsummary(models, stars = TRUE)
+----------------------
+
+educ_seq <- seq(min(acs_subgroup$educ_diff, na.rm = TRUE),
+max(acs_subgroup$educ_diff, na.rm = TRUE),
+length.out = 200)
+pred_data <- data.frame(
+educ_diff = educ_seq,
+age_diff_hat = predict(m2, newdata = data.frame(educ_diff = educ_seq))
+)
+ggplot(pred_data, aes(x = educ_diff, y = age_diff_hat)) +
+geom_line(color = "blue", size = 1.2) +
+geom_ribbon(aes(
+ymin = age_diff_hat - 0.2,
+ymax = age_diff_hat + 0.2
+), alpha = 0.15, fill = "gray") +
+labs(
+title = "Predicted Age Difference by Education Gap",
+x = "Education Difference",
+y = "Predicted Age Difference"
+) +
+theme_minimal(base_size = 14)
+------------
+ggplot(acs_subgroup, aes(x = educ_diff, y = age_diff)) +
+geom_point(alpha = 0.2, color = "black") +
+geom_smooth(
+method = "lm",
+formula = y ~ poly(x, 3, raw = TRUE),
+
+color = "blue",
+se = FALSE,
+linewidth = 1.2
+) +
+labs(
+title = "Relationship Between Age and Education Differences (Cubic Fit)",
+x = "Education difference",
+y = "Age difference"
+) +
+theme_minimal(base_size = 14)
+------------
+ggplot(acs_subgroup, aes(x = age_diff)) +
+geom_histogram(
+bins = 40,
+fill = "steelblue",
+color = "black",
+alpha = 0.7
+) +
+geom_vline(
+xintercept = 0,
+color = "red",
+linetype = "dashed",
+linewidth = 1
+) +
+labs(
+title = "Distribution of Age Differences Between Partners",
+x = "Age difference",
+y = "Count"
+) +
+theme_minimal(base_size = 14)
+
+------------
+ggplot(acs_subgroup, aes(x = educ_diff)) +
+geom_histogram(bins = 30, color = "black", fill = "gray80") +
+labs(
+x = "Education difference (years of schooling)",
+y = "Number of people",
+title = "Distribution of education differences within couples"
+)
+------------
